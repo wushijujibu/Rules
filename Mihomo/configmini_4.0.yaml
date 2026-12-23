@@ -213,6 +213,21 @@ rule-providers:
     format: mrs
     url: 'https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/instagram.mrs'
     path: './ruleset/instagram.mrs'
+  facebook:
+    <<: *rp_domain
+    format: mrs
+    url: 'https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/facebook.mrs'
+    path: './ruleset/facebook.mrs'
+  facebook_ip:
+    <<: *rp_ip
+    format: mrs
+    url: 'https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geoip/facebook.mrs'
+    path: './ruleset/facebook_ip.mrs'
+  whatsapp:
+    <<: *rp_domain
+    format: mrs
+    url: 'https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/whatsapp.mrs'
+    path: './ruleset/whatsapp.mrs'
     
 # --- 策略组 (Proxy Groups) ---
 
@@ -231,13 +246,13 @@ group_common_select:
 group_common_auto:
   &group_common_auto {
     type: url-test,
-    interval: 600,
-    timeout: 3000,
+    interval: 300,
+    timeout: 5000,
     max-failed-times: 3,
     empty-fallback: REJECT,
     url: 'https://g.cn/generate_204',
     lazy: true,
-    tolerance: 100,
+    tolerance: 50,
     include-all: true,
     exclude-type: 'DIRECT',
     icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Auto.png',
@@ -349,7 +364,8 @@ proxy-groups:
     icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/World_Map.png'
 
   - name: 'AI'
-    <<: [*group_common_select, *proxies]
+    <<: *group_common_select
+    proxies: ['新加坡', '默认代理', '香港', '日本', '美国', '台湾省', '低倍率节点', '高倍率节点', '其他节点']
     icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/ChatGPT.png'
 
   - name: 'TikTok'
@@ -361,7 +377,8 @@ proxy-groups:
     icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/YouTube.png'
 
   - name: 'Google'
-    <<: [*group_common_select, *proxies]
+    <<: *group_common_select
+    proxies: ['新加坡', '默认代理', '香港', '日本', '美国', '台湾省', '低倍率节点', '高倍率节点', '其他节点']
     icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Google_Search.png'
 
   - name: 'Telegram'
@@ -375,6 +392,23 @@ proxy-groups:
   - name: 'Instagram'
     <<: [*group_common_select, *proxies]
     icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Instagram.png'
+
+  # Meta 系（Facebook / Instagram / WhatsApp / Threads），默认美国优先
+  - name: 'Meta'
+    <<: *group_common_select
+    proxies:
+      [
+        '美国',
+        '默认代理',
+        '香港',
+        '日本',
+        '新加坡',
+        '台湾省',
+        '低倍率节点',
+        '高倍率节点',
+        '其他节点',
+      ]
+    icon: 'https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Facebook.png'
 
   - name: '广告拦截'
     <<: *group_common_select
@@ -417,19 +451,26 @@ rules:
   - RULE-SET,google,Google
   - RULE-SET,telegram,Telegram
   - RULE-SET,twitter,Twitter
-  - RULE-SET,instagram,Instagram
+  - RULE-SET,instagram,Meta
+  - RULE-SET,facebook,Meta
+  - RULE-SET,whatsapp,Meta
+  # Muse / Meta AI 单独走 Meta 组（美国）
+  - DOMAIN-SUFFIX,muse.ai,Meta
+  - DOMAIN-SUFFIX,meta.ai,Meta
+  - DOMAIN-SUFFIX,threads.net,Meta
   - RULE-SET,tiktok,TikTok
   # 国内域名直连（原版缺失：cn 规则集只进了 fake-ip-filter 和 DNS 策略，
   # 没进 rules，国内域名会一路落到 MATCH 走代理）
   - RULE-SET,cn,直连
   - RULE-SET,geolocation-!cn,默认代理   
 
-  # 代理规则（IP类）
+  # 代理规则（IP类，全部 no-resolve：只匹配已解析的 IP，不触发额外 DNS）
+  - RULE-SET,private_ip,直连,no-resolve
   - RULE-SET,google_ip,Google,no-resolve
   - RULE-SET,telegram_ip,Telegram,no-resolve
   - RULE-SET,twitter_ip,Twitter,no-resolve
+  - RULE-SET,facebook_ip,Meta,no-resolve
 
   # 兜底规则（IP 类加 no-resolve，避免为匹配 IP 规则触发额外 DNS 解析）
   - RULE-SET,cn_ip,直连,no-resolve
-  - RULE-SET,private_ip,直连,no-resolve
   - MATCH,默认代理
