@@ -29,7 +29,9 @@ tcp-concurrent: true
 keep-alive-idle: 600
 keep-alive-interval: 60
 find-process-mode: strict
-external-controller: '[::]:9090'
+# 安全：控制器默认只监听本机；如需局域网访问面板，改回 '[::]:9090' 并务必设置 secret
+external-controller: '127.0.0.1:9090'
+# secret: '请改成你自己的强密码'
 external-ui: ui
 external-ui-url: 'https://github.com/Zephyruso/zashboard/releases/latest/download/dist.zip'
 
@@ -67,6 +69,7 @@ dns:
   nameserver-policy:
     'rule-set:private': 'system'
     'rule-set:cn': *chinaDNS
+    'rule-set:geolocation-!cn': *foreignDNS
   direct-nameserver: *chinaDNS
   direct-nameserver-follow-policy: true
 
@@ -416,6 +419,9 @@ rules:
   - RULE-SET,twitter,Twitter
   - RULE-SET,instagram,Instagram
   - RULE-SET,tiktok,TikTok
+  # 国内域名直连（原版缺失：cn 规则集只进了 fake-ip-filter 和 DNS 策略，
+  # 没进 rules，国内域名会一路落到 MATCH 走代理）
+  - RULE-SET,cn,直连
   - RULE-SET,geolocation-!cn,默认代理   
 
   # 代理规则（IP类）
@@ -423,7 +429,7 @@ rules:
   - RULE-SET,telegram_ip,Telegram,no-resolve
   - RULE-SET,twitter_ip,Twitter,no-resolve
 
-  # 兜底规则
-  - RULE-SET,cn_ip,直连 
+  # 兜底规则（IP 类加 no-resolve，避免为匹配 IP 规则触发额外 DNS 解析）
+  - RULE-SET,cn_ip,直连,no-resolve
   - RULE-SET,private_ip,直连,no-resolve
   - MATCH,默认代理
